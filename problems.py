@@ -127,6 +127,7 @@ class ConnectFour:                   # start of the code for connect four game
             moves.append((mark,col))
       return moves
    def getSuccessor(self, move, state):
+      state = np.copy(state)         # make a copy so looking ahead doesn't change the real board
       mark = move[0]
       col = move[1]
       for row in range(5,-1,-1):     # start at the bottom row and go up
@@ -231,12 +232,15 @@ class Quarto:                        # start of the code for quarto
       board = state[0]
       piece = state[1]
       moves = []
+      left = []                                  # pieces that are still left to give
+      for p in range(16):
+         if p not in board and p!=piece:
+            left.append(p)
       for i in range(4):
          for j in range(4):
             if board[i,j]==-1:                   # empty square = you can place the piece there
-               for p in range(16):
-                  if p not in board and p!=piece:   # a piece that is still left to give
-                     moves.append((i,j,p))       # move = (row, column, piece to give the other player)
+               for p in left:
+                  moves.append((i,j,p))          # move = (row, column, piece to give the other player)
       if len(moves)==0:                          # last piece of the game, nothing left to give
          for i in range(4):
             for j in range(4):
@@ -244,7 +248,7 @@ class Quarto:                        # start of the code for quarto
                   moves.append((i,j,-1))
       return moves
    def getSuccessor(self, move, state):
-      board = state[0]
+      board = np.copy(state[0])                  # make a copy so looking ahead doesn't change the real board 
       piece = state[1]
       board[move[0],move[1]] = piece             # place the piece on the square
       return (board,move[2])                     # the other player now has to place the piece the other player gave them
