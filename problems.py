@@ -122,9 +122,9 @@ class ConnectFour:                   # start of the code for connect four game
       mark = 1                       # player 0 = 1 player 1 = -1
       if np.sum(np.abs(state))%2!=0:
          mark = -1
-      for col in range(7):           # checks the top row to see if there is a piece there
-         if state[0,col]==0:         # top square empty = column not full = you can place a piece there
-            moves.append((mark,col))
+      for col in [3,2,4,1,5,0,6]:    # middle columns first since they are usually the best moves (helps minimax)
+         if state[0,col]==0:         # checks the top row to see if there is a piece there
+            moves.append((mark,col)) # top square empty = column not full = you can place a piece there
       return moves
    def getSuccessor(self, move, state):
       state = np.copy(state)         # make a copy so looking ahead doesn't change the real board
@@ -185,6 +185,48 @@ class ConnectFour:                   # start of the code for connect four game
             if total==-4:
                val = -1
       return val
+   def scoreGroup(self, group):                  # scores one group of 4 squares in a row
+      zeros = group.count(1)                     # player 0's pieces in the group
+      ones = group.count(-1)                     # player 1's pieces in the group
+      score = 0
+      if zeros==3 and ones==0:                   # 3 in a row and the 4th is open = big threat
+         score = 5
+      if zeros==2 and ones==0:                   # 2 in a row with room to grow
+         score = 2
+      if ones==3 and zeros==0:                   # same thing for player 1 but negative
+         score = -5
+      if ones==2 and zeros==0:
+         score = -2
+      return score
+   def evalHeuristic(self, state=None):          # guesses who is winning when the game isn't over yet
+      if state is None:                          # positive = good for player 0, negative = good for player 1
+         state = self.state
+      score = 0
+
+      for row in range(6):                       # horizontal groups
+         for col in range(4):
+            score += self.scoreGroup([state[row,col],state[row,col+1],state[row,col+2],state[row,col+3]])
+
+      for row in range(3):                       # vertical groups
+         for col in range(7):
+            score += self.scoreGroup([state[row,col],state[row+1,col],state[row+2,col],state[row+3,col]])
+
+      for row in range(3):                       # diagonal groups going down-right
+         for col in range(4):
+            score += self.scoreGroup([state[row,col],state[row+1,col+1],state[row+2,col+2],state[row+3,col+3]])
+
+      for row in range(3,6):                     # diagonal groups going up-right
+         for col in range(4):
+            score += self.scoreGroup([state[row,col],state[row-1,col+1],state[row-2,col+2],state[row-3,col+3]])
+
+      for row in range(6):                       # pieces in the middle column are worth more
+         if state[row,3]==1:
+            score += 3
+         if state[row,3]==-1:
+            score -= 3
+
+      return score/1000                          # keep it small so a real win (1) is always worth more than a guess
+
    def getWinner(self, state=None):
       if state is None:
          state = self.state
