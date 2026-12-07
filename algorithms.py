@@ -114,3 +114,76 @@ class MinimaxAgent:
         break
     self.depths.append(depth-1)
     return bestMove
+  
+class Node:                                        # one spot in the mcts tree
+  def __init__(self, state, parent, move, player):
+    self.state = state
+    self.parent = parent
+    self.move = move                               # the move that got us here
+    self.player = player                           # the player who made that move
+    self.children = []
+    self.untried = []                              # moves that don't have a child yet
+    self.visits = 0
+    self.wins = 0
+
+class MCTSAgent:
+  # plays lots of random games to the end and picks the move that did the best.
+  # each round: 1. selection  2. expansion  3. simulation (random game)  4. backpropagation
+  def __init__(self, timeLimit=0.5):
+    self.timeLimit = timeLimit                     # seconds per move
+    self.rollouts = []                             # how many random games it played each move (for comparisons)
+  def __str__(self):
+    return "MCTS Agent"
+  def getMove(self, problem):
+    startTime = time.time()
+    me = (problem.ticks+1)%2                       # 0 if i am player 0, 1 if i am player 1
+    root = Node(problem.state, None, None, abs(me-1))
+    root.untried = problem.getLegalMoves()
+    count = 0
+    while time.time() - startTime < self.timeLimit:
+      node = root
+
+      # 1. go down the tree picking the child with the best UCB1 score
+      while len(node.untried)==0 and len(node.children)>0:
+        bestChild = node.children[0]
+        bestUCB = -1
+        for child in node.children:
+          ucb = child.wins/child.visits + math.sqrt(2)*math.sqrt(math.log(node.visits)/child.visits)
+          if ucb > bestUCB:
+            bestUCB = ucb
+            bestChild = child
+        node = bestChild
+
+      # 2. add one new child for a move we haven't tried yet
+      if len(node.untried)>0:
+        move = node.untried.pop(random.randrange(len(node.untried)))
+        newState = problem.getSuccessor(move, node.state)
+        child = Node(newState, node, move, abs(node.player-1))
+        if problem.isTerminal(newState)==False:
+          child.untried = problem.getLegalMoves(newState)
+        node.children.append(child)
+        node = child
+
+      # 3. play random moves until the game ends
+      state = node.state
+      while problem.isTerminal(state)==False:
+        moves = problem.getLegalMoves(state)
+        state = problem.getSuccessor(moves[random.randrange(len(moves))], state)
+      winner = problem.getWinner(state)
+
+      # 4. go back up and update wins and visits
+      while node != None:
+        node.visits += 1
+        if winner==node.player:
+          node.wins += 1
+        if winner==-1:
+          node.wins += 0.5                         # a draw counts as half a win
+        node = node.parent
+      count += 1
+
+    self.rollouts.append(count)
+    bestChild = root.children[0]                   # pick the move that was tried the most
+    for child in root.children:
+      if child.visits > bestChild.visits:
+        bestChild = child
+    return bestChild.move
