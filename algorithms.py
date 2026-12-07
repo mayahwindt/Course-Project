@@ -3,6 +3,7 @@ This file will contain implementations of each algorithm/agent type.
 '''
 import random
 import math
+import time
 
 class RandomAgent:
   def __str__(self):
@@ -42,14 +43,19 @@ class MinimaxAgent:
   # looks a few moves ahead for both players, assuming both play their best.
   # player 0 wants the highest score, player 1 wants the lowest.
   # alpha-beta pruning skips moves that can't change the answer.
-  def __init__(self, depth=3):
-    self.depth = depth
+  def __init__(self, timeLimit=0.5):
+    self.timeLimit = timeLimit                     # seconds per move
+    self.depths = []                               # how deep it got each move (for comparisons)
   def __str__(self):
     return "Minimax Agent"
   def minimax(self, problem, state, depth, alpha, beta, isMax):
+    if time.time() - self.startTime > self.timeLimit:
+      self.outOfTime = True                        # stop searching, this depth doesn't count
+      return 0
     if problem.isTerminal(state):
       return problem.evalTerminal(state)           # 1 = player 0 won, -1 = player 1 won, 0 = draw
     if depth==0:
+      self.cutOff = True                           # the search stopped before the end of the game
       return problem.evalHeuristic(state)          # can't look any further so guess
     if isMax:                                      # player 0's turn
       best = -math.inf
@@ -69,7 +75,7 @@ class MinimaxAgent:
         if alpha >= beta:                          # player 0 would never let this happen so stop looking
           break
       return best
-  def getMove(self, problem):
+  def search(self, problem, depth):               # tries every move and searches depth moves ahead
     me = (problem.ticks+1)%2                       # 0 if i am player 0, 1 if i am player 1
     bestMove = None
     if me==0:
@@ -79,13 +85,32 @@ class MinimaxAgent:
     for move in problem.getLegalMoves():
       newState = problem.getSuccessor(move, problem.state)
       if me==0:
-        val = self.minimax(problem, newState, self.depth-1, -math.inf, math.inf, False)
+        val = self.minimax(problem, newState, depth-1, -math.inf, math.inf, False)
         if val > bestScore:
           bestScore = val
           bestMove = move
       else:
-        val = self.minimax(problem, newState, self.depth-1, -math.inf, math.inf, True)
+        val = self.minimax(problem, newState, depth-1, -math.inf, math.inf, True)
         if val < bestScore:
           bestScore = val
           bestMove = move
+    return bestMove
+  def getMove(self, problem):
+    # search 1 move ahead, then 2, then 3... until time runs out
+    # then use the move from the deepest search that finished
+    self.startTime = time.time()
+    self.outOfTime = False
+    moves = problem.getLegalMoves()
+    bestMove = moves[random.randrange(len(moves))]   # just in case not even 1 move ahead finishes
+    depth = 1
+    while True:
+      self.cutOff = False
+      move = self.search(problem, depth)
+      if self.outOfTime:
+        break
+      bestMove = move
+      depth += 1
+      if self.cutOff == False:                     # it already looked all the way to the end of the game
+        break
+    self.depths.append(depth-1)
     return bestMove
