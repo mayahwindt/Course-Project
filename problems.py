@@ -346,6 +346,20 @@ class Quarto:                        # start of the code for quarto
          else:                                   # even number of pieces = player 1 placed the last piece
             val = -1
       return val
+   def evalHeuristic(self, state=None):          # guesses who is winning when the game isn't over yet
+      if state is None:                          # positive = good for player 0, negative = good for player 1
+         state = self.state
+      board = state[0]
+      piece = state[1]
+      for i in range(4):                         # can the player about to move win with the piece they were handed?
+         for j in range(4):
+            if board[i,j]==-1:
+               newBoard = np.copy(board)
+               newBoard[i,j] = piece
+               val = self.evalTerminal((newBoard,piece))
+               if val!=0:                        # yes, so that player is about to win
+                  return val*0.9                 # evalTerminal already says which player that is (1 or -1)
+      return 0                                   # nobody can win right away
    def getWinner(self, state=None):
       if state is None:
          state = self.state
