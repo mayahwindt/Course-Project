@@ -6,13 +6,15 @@ Comparisons:
   0 = Greedy vs Random (both games)
   1 = Minimax vs Greedy and MCTS vs Greedy (both games)
   2 = Minimax vs MCTS (both games)
+  3 = Quarto starting with 0, 4, 8, or 12 random pieces on the board, then Minimax vs MCTS take over
+      (tests if the early game is why one algorithm does better at Quarto)
 Every game is saved as one line in results.csv
 '''
 import problems as prb
 import algorithms as alg
 import numpy as np
 
-compsToRun = [0,1,2]
+compsToRun = [0,1,2,3]
 TIME_LIMIT = 0.5      # seconds per move for minimax and mcts
 
 def makeAgent(name):
@@ -31,7 +33,7 @@ def makeGame(name):
   if name == "Quarto":
     return prb.Quarto()
 
-def playGames(comp, gameName, nameA, nameB, numGames):
+def playGames(comp, gameName, nameA, nameB, numGames, opening=0):
   winsA=0
   winsB=0
   draws=0
@@ -42,6 +44,14 @@ def playGames(comp, gameName, nameA, nameB, numGames):
       names = [nameB, nameA]
     players = [makeAgent(names[0]), makeAgent(names[1])]
     problem = makeGame(gameName)
+    m = 0
+    while m < opening:                             # random moves before the agents take over (opening is always even
+      moves = problem.getLegalMoves()              # so player 0 still moves next)
+      problem.doMove(moves[np.random.randint(len(moves))])
+      m += 1
+      if problem.isTerminal():                     # the random moves ended the game so start over
+        problem = makeGame(gameName)
+        m = 0
     compGame = prb.Game(problem,players[0],players[1],False)
     outcome  = compGame.playGame()
 
@@ -64,13 +74,13 @@ def playGames(comp, gameName, nameA, nameB, numGames):
         rollouts = np.mean(p.rollouts)
 
     results = open("results.csv","a")              # save this game to the csv
-    results.write(f"{comp},{gameName},{names[0]},{names[1]},{winner},{problem.ticks+1},{depth},{rollouts}\n")
+    results.write(f"{comp},{gameName},{opening},{names[0]},{names[1]},{winner},{problem.ticks+1},{depth},{rollouts}\n")
     results.close()
 
-  print(f"{gameName}: {nameA} Wins: {winsA}  {nameB} Wins: {winsB}  Draws: {draws}")
+  print(f"{gameName} ({opening} random opening moves): {nameA} Wins: {winsA}  {nameB} Wins: {winsB}  Draws: {draws}")
 
 results = open("results.csv","w")                  # start a new csv with the column names
-results.write("comparison,game,player0,player1,winner,moves,minimax_avg_depth,mcts_avg_rollouts\n")
+results.write("comparison,game,opening_moves,player0,player1,winner,moves,minimax_avg_depth,mcts_avg_rollouts\n")
 results.close()
 
 if 0 in compsToRun:
@@ -89,3 +99,8 @@ if 2 in compsToRun:
   print("Comparison 2: Minimax vs MCTS")
   playGames(2, "ConnectFour", "Minimax", "MCTS", 20)
   playGames(2, "Quarto", "Minimax", "MCTS", 20)
+
+if 3 in compsToRun:
+  print("Comparison 3: Quarto with random opening moves, then Minimax vs MCTS")
+  for opening in [0,4,8,12]:
+    playGames(3, "Quarto", "Minimax", "MCTS", 10, opening)
