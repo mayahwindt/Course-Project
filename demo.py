@@ -14,8 +14,19 @@ algorithm and one player uses another. If your problem is snake, you might show 
 (whichever comes first).
 '''
 
-demoGame = prb.Game(prb.ConnectFour(),alg.RandomAgent(),alg.RandomAgent())   # connect four demo
+print("Connect Four: Minimax (red) vs MCTS (yellow)")
+demoGame = prb.Game(prb.ConnectFour(),alg.MinimaxAgent(0.5),alg.MCTSAgent(0.5))   # connect four demo
 demoGame.playGame()
 
-demoGame = prb.Game(prb.Quarto(),alg.RandomAgent(),alg.RandomAgent())        # quarto demo
+print("Quarto: MCTS vs Minimax")
+demoGame = prb.Game(prb.Quarto(),alg.MCTSAgent(0.5),alg.MinimaxAgent(0.5))        # quarto demo
 demoGame.playGame()
+
+print("Connect Four: Greedy (red) vs Random (yellow)")
+demoGame = prb.Game(prb.ConnectFour(),alg.GreedyAgent(),alg.RandomAgent())        # baseline demo
+demoGame.playGame()
+
+print("Quarto: Greedy vs Random")
+demoGame = prb.Game(prb.Quarto(),alg.GreedyAgent(),alg.RandomAgent())             # baseline demo
+demoGame.playGame()
+
